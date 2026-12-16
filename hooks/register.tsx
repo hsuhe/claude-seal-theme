@@ -25,7 +25,9 @@ const { theme, problems } = makeColors({
     gray: {
       anchors: {
         'surface-0': '#0e1820',
-        'surface-1': '#141f28',
+        // 輸入框底座的底色就是 surface-1(glass: false 時桌面版讓它維持實心)。
+        // 取場景底部海水的平均色，底座才會跟兩側露出來的海水接在一起，不是一條灰黑色的帶子。
+        'surface-1': '#0c2331',
         // surface-2 也是使用者訊息泡泡的實心底色：比原本的 #19262f 淺一階。
         'surface-2': '#213241',
         'surface-3': '#233544',
@@ -40,7 +42,7 @@ const { theme, problems } = makeColors({
 const LOOK: ThemeSetArgs = {
   colors: theme,
   // glass 一定要是 false：glass 是物件時，Windows 的透明效果一關，桌面版就把遮罩改成完全不透明，
-  // 整張背景被蓋掉，引擎照收、不報錯。文字清楚度改由 scene.ts 最上層那層遮罩負責，透明效果開或關都一樣。
+  // 整張背景被蓋掉，引擎照收、不報錯。glass: false 不受透明效果開關影響。文字清楚度由上面深色模式的文字顏色負責。
   backdrop: { scene: SCENE_NAME, glass: false },
 }
 
