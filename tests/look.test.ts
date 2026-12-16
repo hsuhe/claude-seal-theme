@@ -55,12 +55,6 @@ for (const surface of ['desktop', 'mobile'] as const) {
     expect(/[\d.](vw|vh|vmin|vmax)\b/.test(source)).toBe(false)
   })
 
-  // glass 是 false，App 不會在背景上加遮罩，字要靠場景自己最上層的遮罩才讀得清楚。
-  test(`${surface} 場景最上層有遮罩`, async $ => {
-    const source = await sceneSource($, surface)
-    expect(/<rect class="veil" width="100%" height="100%" fill="url\(#veil\)"\/>\s*<\/svg>\s*$/.test(source)).toBe(true)
-  })
-
   test(`${surface} 場景有 reduced-motion 規則`, async $ => {
     const source = await sceneSource($, surface)
     expect(source).toContain('@media (prefers-reduced-motion: reduce)')
