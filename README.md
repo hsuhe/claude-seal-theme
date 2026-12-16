@@ -13,7 +13,7 @@ The previews show the background alone. In use, your conversation sits on top of
 ## Features
 
 - Dark mode is a night sea with an aurora and stars; light mode is a daytime ice field.
-- The background has no veil or blur over it.
+- The scene carries its own light veil, darker behind the conversation, so text stays readable. It is not blurred, and it looks the same whether Windows transparency effects are on or off.
 - Messages are styled by speaker: yours are solid bubbles, while Claude's replies use the same transparent outlined frame as the "next step" box (desktop only).
 - The background stops moving when your system's "reduce motion" setting is on.
 

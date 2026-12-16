@@ -193,6 +193,7 @@ const DEFS = `<defs>
 <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#58d6a3" stop-opacity="0"/><stop offset=".3" stop-color="#58d6a3" stop-opacity=".6"/><stop offset=".62" stop-color="#6fb8e8" stop-opacity=".42"/><stop offset="1" stop-color="#9a7fe0" stop-opacity="0"/></linearGradient>
 <linearGradient id="under" x1="0" y1="0" x2="0" y2="1"><stop class="u0" offset="0" stop-color="#9fcbe0" stop-opacity=".8"/><stop class="u1" offset="1" stop-color="#3f7f9f" stop-opacity=".12"/></linearGradient>
 <radialGradient id="vignette" cx=".5" cy=".42" r=".8"><stop offset=".55" stop-color="#02080d" stop-opacity="0"/><stop offset="1" stop-color="#02080d" stop-opacity=".5"/></radialGradient>
+<linearGradient id="veil" x1="0" y1="0" x2="1" y2="0"><stop class="veil-stop" offset="0" stop-color="#0e1820" stop-opacity=".25"/><stop class="veil-stop" offset=".3" stop-color="#0e1820" stop-opacity=".55"/><stop class="veil-stop" offset=".7" stop-color="#0e1820" stop-opacity=".55"/><stop class="veil-stop" offset="1" stop-color="#0e1820" stop-opacity=".25"/></linearGradient>
 <radialGradient id="sun"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
 <pattern id="driftA" width="260" height="220" patternUnits="userSpaceOnUse">
 <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-260 220" dur="52s" repeatCount="indefinite"/>
@@ -379,6 +380,7 @@ const STYLE = `<style>
   .bub { stroke: #5fa3c2; fill: #ffffff; }
   .rayset { opacity: .7; }
   .surf { stroke: #3f8fb5; }
+  .veil-stop { stop-color: #e9eff3; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; }
@@ -449,4 +451,5 @@ ${at(
     `<path class="glint" ${SURF} stroke="#ffffff" stroke-width="2.5" stroke-dasharray="22 318" opacity=".85" d="${wave(SURFACE, 8, 200)}"/></g>`,
 )}
 <rect class="vig" width="100%" height="100%" fill="url(#vignette)"/>
+<rect class="veil" width="100%" height="100%" fill="url(#veil)"/>
 </svg>`

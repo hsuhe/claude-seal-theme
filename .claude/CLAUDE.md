@@ -8,7 +8,8 @@ Claude Code 的主題 mod。Claude Code 載入 `hooks/hooks.json` 列的 `hooks/
 - 場景裡每個會動的東西，都要在原本的屬性裡有停放位置。使用者要求減少動態效果時，桌面版會把動畫拿掉再畫。
 - 場景不能用 vw、vh 這類視窗單位，用了桌面版會把整張當成靜止圖。`tests/look.test.ts` 會檢查。
 - 場景根節點要有 `viewBox` 和 `preserveAspectRatio="xMidYMid slice"`，這是 plugin-authoring 的 look.md 要求的寫法。場景裡的百分比是相對畫布（viewBox）算的，視窗比例不同時從兩側或上下裁掉，要放在畫面裡的東西別太靠邊。`tests/look.test.ts` 會檢查根節點。
-- `register.tsx` 送出的 backdrop 要維持 `glass: false`。桌面版 19.9903 之後，glass 設成 `{ blur: 0, opacity: 0.45 }` 時整張背景都不畫，引擎也不報錯，只剩配色。`tests/look.test.ts` 會檢查。
+- `register.tsx` 送出的 backdrop 要維持 `glass: false`。glass 是物件時(包括 `{}` 和 `{ opacity: 0 }`)，只要 Windows 的透明效果關閉，桌面版就把遮罩改成完全不透明，整張背景被蓋掉，引擎也不報錯，`isDrawn` 照樣是 true。`glass: false` 不受透明效果開關影響。`tests/look.test.ts` 會檢查。
+- `glass: false` 時 App 不在背景上加任何遮罩，所以 `scene.ts` 最後一層要是 `veil` 遮罩(中間濃、兩側淡，淺色模式換淺色)，不然淺色的海豹、冰山會墊在白字後面看不清。新加的圖形要放在它下面。`tests/look.test.ts` 會檢查。
 - Claude Code 更新後，`hooks/make-colors.js` 要從 plugin-authoring skill 重新複製一份，原樣不改。
 - hooks 做的事情變了，README.md 的 What this plugin runs 和 README.zh-TW.md 的「外掛會執行什麼」要一起改。
 - 送出前跑 `claude plugin validate .` 和 `claude plugin test .`。

@@ -39,8 +39,8 @@ const { theme, problems } = makeColors({
 
 const LOOK: ThemeSetArgs = {
   colors: theme,
-  // glass 一定要是 false：桌面版 19.9903 之後，glass 設成 { blur: 0, opacity: 0.45 } 時整張背景都不畫，
-  // 引擎照收、不報錯，只剩配色。文字清楚度由上面深色模式的文字顏色負責。
+  // glass 一定要是 false：glass 是物件時，Windows 的透明效果一關，桌面版就把遮罩改成完全不透明，
+  // 整張背景被蓋掉，引擎照收、不報錯。文字清楚度改由 scene.ts 最上層那層遮罩負責，透明效果開或關都一樣。
   backdrop: { scene: SCENE_NAME, glass: false },
 }
 
