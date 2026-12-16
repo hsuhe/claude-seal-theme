@@ -10,9 +10,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 import { SCENE } from '../hooks/scene.ts'
 
-// 場景的根元素是 100%×100%，放進 <img> 會沒有固有尺寸；預覽圖固定成 1600×900 等比例縮放。
-const ROOT = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'
-const FIXED_ROOT = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">'
+// 場景的根元素是 100%×100%，放進 <img> 會沒有固有尺寸；預覽圖改用畫布（viewBox）本身的大小。
+const ROOT = /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="100%" height="100%" viewBox="0 0 (\d+) (\d+)" preserveAspectRatio="xMidYMid slice">/
 
 const LIGHT = /@media \(prefers-color-scheme: light\) \{\n(.*?)\n\}\n/s
 const REDUCED = /@media \(prefers-reduced-motion: reduce\) \{\n(.*?)\n\}\n/s
@@ -32,11 +31,8 @@ const once = (svg: string, pattern: RegExp, what: string): RegExpExecArray => {
 type Mode = 'night' | 'day'
 
 const preview = (mode: Mode, still: boolean): string => {
-  if (!SCENE.startsWith(ROOT)) {
-    throw new Error('場景的根元素變了，scripts/previews.ts 要跟著改')
-  }
-
-  let svg = SCENE.slice(ROOT.length)
+  const [root, width, height] = once(SCENE, ROOT, '原本寫法的根元素')
+  let svg = SCENE.slice(root.length)
 
   // README 表格要並排兩種模式，所以不跟著看的人的系統切換：深色版拿掉淺色規則，淺色版直接套用。
   const light = once(svg, LIGHT, '淺色模式的 @media 區塊')
@@ -54,7 +50,7 @@ const preview = (mode: Mode, still: boolean): string => {
   const label = `${mode === 'night' ? '深色模式' : '淺色模式'}，${still ? '靜止，減少動態效果時顯示' : '會動'}`
   const note = `<!-- README 預覽圖（${label}）。由 scripts/previews.ts 從 hooks/scene.ts 的場景產生，不要手改。 -->`
 
-  return FIXED_ROOT + note + svg
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${note}${svg}`
 }
 
 const FILES: [string, string][] = [

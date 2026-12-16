@@ -1,8 +1,20 @@
 // 背景的冰海場景：一整段 SVG 字串，由 register.tsx 交給桌面版和手機版畫。
 // 這個檔案不能有 JSX，scripts/previews.ts 會在 Node 裡直接 import 它來產生 README 預覽圖。
 
-// 海面離畫面頂端的距離（像素）。
+// 畫布：根節點的 viewBox。桌面版從 19.9903 起不畫根節點沒有 viewBox 的場景。
+// 根節點用 preserveAspectRatio="xMidYMid slice"，整張等比放大到蓋滿視窗，超出視窗的部分兩邊各裁一半：
+// 比 2:1 寬的視窗裁上下，比 2:1 窄的視窗裁左右。下面所有的百分比都是畫布寬高的百分比，不是視窗的。
+// 畫布取 2:1 是因為上下被裁會切到天空和海底，左右被裁只是少一點海：
+// 21:9 的寬螢幕上下各裁掉約 60，海面上還留約 70 的天空；4:3 的視窗只看得到中間 67% 的寬度。
+const WIDTH = 1600
+const HEIGHT = 800
+
+// 海面離畫布頂端的距離。
 const SURFACE = 132
+
+// 海底地形的基準線，比畫布底邊高一點，21:9 的寬螢幕上最前面那層海底才不會整個被裁掉。
+// 地形往下封口到基準線下 60，蓋得到畫布底邊。
+const SEABED = HEIGHT - 40
 
 // 一條左右都遠超出畫面的波浪線，週期能整除 1600，平移 1600 後首尾相接。
 const wave = (y: number, amplitude: number, period: number): string => {
@@ -18,7 +30,7 @@ const wave = (y: number, amplitude: number, period: number): string => {
 
 const LINE = 'stroke="#5f7a8c" stroke-linejoin="round"'
 
-// 以畫面寬高的百分比定位、內部單位是像素的內層 svg。
+// 以畫布寬高的百分比或畫布座標定位、內部單位跟畫布一樣的內層 svg。
 const at = (x: string, y: string, body: string): string =>
   `<svg x="${x}" y="${y}" width="1" height="1" overflow="visible" style="overflow:visible">${body}</svg>`
 
@@ -120,7 +132,7 @@ const noise = (i: number, seed: number): number => {
   return v - Math.floor(v)
 }
 
-// 海底地形的控制點：每 step 像素一個，up 是離畫面底邊的高度。
+// 海底地形的控制點：每 step 一個，up 是離海底基準線的高度。
 type Point = { x: number; up: number }
 const ridgePoints = (seed: number, base: number, variance: number, step: number): Point[] => {
   const points: Point[] = []
@@ -132,7 +144,7 @@ const ridgePoints = (seed: number, base: number, variance: number, step: number)
   return points
 }
 
-// 把控制點連成平滑的山丘並往下封口。原點在畫面左下角，往上是負的 y。
+// 把控制點連成平滑的山丘並往下封口。原點在海底基準線的左端，往上是負的 y。
 const ridgePath = (points: Point[]): string => {
   let d = ''
   let last: Point | undefined
@@ -238,7 +250,9 @@ ${flat ? `<g transform="translate(-73 -78) scale(.32)">${LYING_SEAL}</g>` : ''}
 </g></g>`
 
 // 漂在水面上的東西：位置是內層 svg 的 x 百分比，靠 SMIL 慢慢改。沒在播時停在 rest。
-// smooth 是來回漂（兩端減速），否則是等速橫越整個畫面。
+// smooth 是來回漂（兩端減速），否則是等速橫越整個畫布。
+// 三座冰山都放在靠中間的地方，因為視窗越窄左右裁得越多：
+// 趴著海豹那座在 3:4 的直式視窗也完整，兩側那兩座要 1.4:1 以上才完整。
 const adrift = (rest: number, values: string, seconds: number, lead: number, smooth: boolean, body: string): string =>
   `<svg x="${rest}%" y="${SURFACE}" width="1" height="1" overflow="visible" style="overflow:visible">` +
   `<animate attributeName="x" values="${values}" dur="${seconds}s" begin="${-lead}s" repeatCount="indefinite"${
@@ -373,24 +387,24 @@ const STYLE = `<style>
 
 const SURF = 'fill="none" stroke-linecap="round"'
 
-export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${STYLE}${DEFS}
+export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid slice">${STYLE}${DEFS}
 <rect width="100%" height="${SURFACE + 2}" fill="url(#sky)"/>
 <svg class="night" width="100%" height="${SURFACE}" viewBox="0 0 100 10" preserveAspectRatio="none">
 <path class="aur" fill="url(#aurora)" d="M0 6 C15 1 30 9 50 4 C70 0 85 7 100 3 L100 6 C85 10 70 3 50 7 C30 12 15 4 0 9 Z"/>
 <path class="aur b" fill="url(#aurora)" opacity=".6" d="M0 3 C20 6 35 0 55 2 C75 4 88 1 100 5 L100 7 C88 3 75 6 55 4 C35 2 20 8 0 5 Z"/>
 </svg>
 ${STARS}
-<circle class="day" cx="80%" cy="20" r="170" fill="url(#sun)"/>
+<circle class="day" cx="70%" cy="20" r="170" fill="url(#sun)"/>
 <rect y="${SURFACE}" width="100%" height="100%" fill="url(#water)"/>
 <rect y="${SURFACE}" width="100%" height="190" fill="url(#glow)"/>
 <svg class="rayset day" y="${SURFACE}" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">${RAYS}</svg>
 <rect y="${SURFACE + 6}" width="100%" height="100%" fill="url(#driftB)"/>
-${at('0', '100%', `<path class="far" fill="#143b51" opacity=".6" d="${ridgePath(FAR)}"/>`)}
+${at('0', `${SEABED}`, `<path class="far" fill="#143b51" opacity=".6" d="${ridgePath(FAR)}"/>`)}
 ${FAR_SCHOOL}
 ${jelly([76, 71], [38, 30], 38, 0.6, 0.75)}
 ${at(
   '0',
-  '100%',
+  `${SEABED}`,
   `<g opacity=".8">${plant('kelp', MID[1], 0.9, 1)}${plant('kelp', MID[5], 1.05, 3)}${plant('kelp', MID[9], 0.85, 2)}${plant('kelp', MID[13], 1, 4)}</g>` +
     `<path class="mid" fill="#0f2e41" d="${ridgePath(MID)}"/>`,
 )}
@@ -404,7 +418,7 @@ ${swimmer({ lane: 1, scale: 0.6, toRight: true, depth: 37, restX: 30, seconds: 5
 ${BUBBLES}
 ${at(
   '0',
-  '100%',
+  `${SEABED}`,
   plant('kelp', NEAR[2], 0.7, 0) +
     plant('kelp', NEAR[6], 0.82, 2) +
     plant('kelp', NEAR[10], 0.74, 1) +
@@ -423,9 +437,9 @@ ${at(
 )}
 ${chunk(5, 0.8, true, 180, 15)}${chunk(27, 1, false, 210, 150)}${chunk(53, 1.2, true, 160, 85)}
 ${chunk(63, 0.7, false, 240, 90)}${chunk(74, 1.1, true, 200, 145)}${chunk(96, 0.9, false, 170, 12)}
-${adrift(13, '10%;17%;10%', 170, 60, true, iceberg(0.8, false))}
-${adrift(88, '91%;84%;91%', 200, 20, true, iceberg(1.15, false))}
-${adrift(40, '30%;50%;30%', 120, 30, true, iceberg(1, true))}
+${adrift(23, '20%;26%;20%', 170, 60, true, iceberg(0.8, false))}
+${adrift(75, '78%;72%;78%', 200, 20, true, iceberg(1.15, false))}
+${adrift(45, '36%;54%;36%', 120, 30, true, iceberg(1, true))}
 ${at(
   '50%',
   '0',

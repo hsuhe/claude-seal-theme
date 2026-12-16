@@ -41,6 +41,14 @@ for (const surface of ['desktop', 'mobile'] as const) {
     expect(source.length < 131072).toBe(true)
   })
 
+  // 桌面版 19.9903 起不畫根節點沒有 viewBox 的場景：引擎照收、不報錯，畫面就是空的。
+  test(`${surface} 場景根節點有 viewBox 和 xMidYMid slice`, async $ => {
+    const source = await sceneSource($, surface)
+    const root = source.slice(0, source.indexOf('>') + 1)
+    expect(/ viewBox="0 0 \d+ \d+"/.test(root)).toBe(true)
+    expect(root).toContain('preserveAspectRatio="xMidYMid slice"')
+  })
+
   // 桌面版審核會動的背景圖時，只要出現 vw／vh 就整張當成靜止圖，動畫全被拿掉。
   test(`${surface} 場景裡沒有 vw、vh 這類視窗單位`, async $ => {
     const source = await sceneSource($, surface)

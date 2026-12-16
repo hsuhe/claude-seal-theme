@@ -7,6 +7,8 @@ Claude Code 的主題 mod。Claude Code 載入 `hooks/hooks.json` 列的 `hooks/
 - 改了 `hooks/scene.ts`，要跑 `node scripts/previews.ts` 重新產生 `assets/` 的四張 README 預覽圖，跟改動一起 commit。CI 會跑 `node scripts/previews.ts --check`，忘了會失敗。
 - 場景裡每個會動的東西，都要在原本的屬性裡有停放位置。使用者要求減少動態效果時，桌面版會把動畫拿掉再畫。
 - 場景不能用 vw、vh 這類視窗單位，用了桌面版會把整張當成靜止圖。`tests/look.test.ts` 會檢查。
+- 場景根節點要有 `viewBox` 和 `preserveAspectRatio="xMidYMid slice"`，桌面版 19.9903 起沒有 viewBox 就整張不畫，也不會報錯。場景裡的百分比是相對畫布（viewBox）算的，視窗比例不同時從兩側或上下裁掉，要放在畫面裡的東西別太靠邊。`tests/look.test.ts` 會檢查根節點。
+- Claude Code 更新後，`hooks/make-colors.js` 要從 plugin-authoring skill 重新複製一份，原樣不改。
 - hooks 做的事情變了，README.md 的 What this plugin runs 和 README.zh-TW.md 的「外掛會執行什麼」要一起改。
 - 送出前跑 `claude plugin validate .` 和 `claude plugin test .`。
 

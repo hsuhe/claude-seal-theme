@@ -23,8 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         # 2.1.323 是 README 寫的最低需求，改最低需求時兩邊一起改；
-        # 2.1.331 是最近測過的版本，要換版時手動改這裡。
-        claude-code: ['2.1.323', '2.1.331']
+        # 2.1.347 是最近測過的版本，要換版時手動改這裡。
+        claude-code: ['2.1.323', '2.1.347']
     env:
       CLAUDE_CODE_VERSION: ${{ matrix.claude-code }}
       DISABLE_AUTOUPDATER: 1
