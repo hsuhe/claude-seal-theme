@@ -30,7 +30,7 @@ test('session 開始時設定海豹主題與背景場景', async ($, on) => {
   on('session.start', () => ({ cwd: '/work' }))
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   expect(sent.backdrop.scene).toBe(SCENE)
-  // 桌面版 19.9903 之後，glass 不是 false 時整張背景都不畫（實測 { blur: 0, opacity: 0.45 }）。
+  // glass 是物件時，Windows 透明效果一關，桌面版的遮罩就變成完全不透明，整張背景被蓋掉。
   expect(sent.backdrop.glass).toBe(false)
 })
 
@@ -53,6 +53,12 @@ for (const surface of ['desktop', 'mobile'] as const) {
   test(`${surface} 場景裡沒有 vw、vh 這類視窗單位`, async $ => {
     const source = await sceneSource($, surface)
     expect(/[\d.](vw|vh|vmin|vmax)\b/.test(source)).toBe(false)
+  })
+
+  // glass 是 false，App 不會在背景上加遮罩，字要靠場景自己最上層的遮罩才讀得清楚。
+  test(`${surface} 場景最上層有遮罩`, async $ => {
+    const source = await sceneSource($, surface)
+    expect(/<rect class="veil" width="100%" height="100%" fill="url\(#veil\)"\/>\s*<\/svg>\s*$/.test(source)).toBe(true)
   })
 
   test(`${surface} 場景有 reduced-motion 規則`, async $ => {
