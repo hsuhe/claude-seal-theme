@@ -1,7 +1,7 @@
 // 背景的冰海場景：一整段 SVG 字串，由 register.tsx 交給桌面版和手機版畫。
 // 這個檔案不能有 JSX，scripts/previews.ts 會在 Node 裡直接 import 它來產生 README 預覽圖。
 
-// 畫布：根節點的 viewBox。桌面版從 19.9903 起不畫根節點沒有 viewBox 的場景。
+// 畫布：根節點的 viewBox。plugin-authoring 的 look.md 要求場景給 viewBox 和 xMidYMid slice。
 // 根節點用 preserveAspectRatio="xMidYMid slice"，整張等比放大到蓋滿視窗，超出視窗的部分兩邊各裁一半：
 // 比 2:1 寬的視窗裁上下，比 2:1 窄的視窗裁左右。下面所有的百分比都是畫布寬高的百分比，不是視窗的。
 // 畫布取 2:1 是因為上下被裁會切到天空和海底，左右被裁只是少一點海：

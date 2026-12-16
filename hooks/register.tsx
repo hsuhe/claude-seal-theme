@@ -39,9 +39,9 @@ const { theme, problems } = makeColors({
 
 const LOOK: ThemeSetArgs = {
   colors: theme,
-  // 對話欄上的遮罩刻意維持淡而不模糊：加濃或加模糊都會把游過文字後面的海豹蓋掉。
-  // 文字清楚度改由上面深色模式的文字顏色負責。
-  backdrop: { scene: SCENE_NAME, glass: { blur: 0, opacity: 0.45 } },
+  // glass 一定要是 false：桌面版 19.9903 之後，glass 設成 { blur: 0, opacity: 0.45 } 時整張背景都不畫，
+  // 引擎照收、不報錯，只剩配色。文字清楚度由上面深色模式的文字顏色負責。
+  backdrop: { scene: SCENE_NAME, glass: false },
 }
 
 export const register: Register = on => {

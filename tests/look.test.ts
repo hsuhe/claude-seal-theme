@@ -30,8 +30,8 @@ test('session 開始時設定海豹主題與背景場景', async ($, on) => {
   on('session.start', () => ({ cwd: '/work' }))
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   expect(sent.backdrop.scene).toBe(SCENE)
-  // 遮罩刻意不模糊：一模糊就會把游過文字後面的海豹蓋掉。
-  expect(sent.backdrop.glass.blur).toBe(0)
+  // 桌面版 19.9903 之後，glass 不是 false 時整張背景都不畫（實測 { blur: 0, opacity: 0.45 }）。
+  expect(sent.backdrop.glass).toBe(false)
 })
 
 for (const surface of ['desktop', 'mobile'] as const) {
@@ -41,7 +41,7 @@ for (const surface of ['desktop', 'mobile'] as const) {
     expect(source.length < 131072).toBe(true)
   })
 
-  // 桌面版 19.9903 起不畫根節點沒有 viewBox 的場景：引擎照收、不報錯，畫面就是空的。
+  // plugin-authoring 的 look.md 要求場景給 viewBox 和 xMidYMid slice，才能蓋滿各種比例的視窗。
   test(`${surface} 場景根節點有 viewBox 和 xMidYMid slice`, async $ => {
     const source = await sceneSource($, surface)
     const root = source.slice(0, source.indexOf('>') + 1)
