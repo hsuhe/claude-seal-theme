@@ -7,9 +7,12 @@ Claude Code 的主題 mod。Claude Code 載入 `hooks/hooks.json` 列的 `hooks/
 - 改了 `hooks/scene.ts`，要跑 `node scripts/previews.ts` 重新產生 `assets/` 的四張 README 預覽圖，跟改動一起 commit。CI 會跑 `node scripts/previews.ts --check`，忘了會失敗。
 - 場景裡每個會動的東西，都要在原本的屬性裡有停放位置。使用者要求減少動態效果時，桌面版會把動畫拿掉再畫。
 - 場景不能用 vw、vh 這類視窗單位，用了桌面版會把整張當成靜止圖。`tests/look.test.ts` 會檢查。
-- 場景根節點要有 `viewBox` 和 `preserveAspectRatio="xMidYMid slice"`，這是 plugin-authoring 的 look.md 要求的寫法。場景裡的百分比是相對畫布（viewBox）算的，視窗比例不同時從兩側或上下裁掉，要放在畫面裡的東西別太靠邊。`tests/look.test.ts` 會檢查根節點。
+- `SCENE` 的根節點要有 `viewBox` 和 `preserveAspectRatio="xMidYMid slice"`，這是 plugin-authoring 的 look.md 要求的寫法，手機版和預覽圖畫的就是它。場景裡的百分比是相對畫布（viewBox）算的，視窗比例不同時從兩側或上下裁掉，要放在畫面裡的東西別太靠邊。`tests/look.test.ts` 會檢查根節點。
+- 桌面版畫的是 `liftedScene()`：整張場景等比例縮到輸入框上方，海底停在輸入框(或它上面那一列)的上緣。桌面版會蓋掉根節點的尺寸(class、style 屬性都沒用)，內層 svg 的 CSS height 在 Chromium 也不生效，所以場景放進 pattern，鋪在 CSS 高度是 `calc(100% - 抬升量)` 的 rect 上。
+- pattern 裡的百分比會用外層的尺寸算，`liftedScene()` 會把 `x`、`cx`、`width`、`y`、`cy`、`height` 的百分比換成畫布上的數字。場景加了其他屬性的百分比(例如 `r`)，要一起換，`tests/look.test.ts` 會檢查 pattern 裡沒有百分比。
+- 抬升量在 `register.tsx`：輸入框上方沒有橫列時 84，有橫列(其他外掛畫的列，例如"想事情中")時 152，是桌面版 125% 縮放下從截圖量的 CSS px。桌面版改了輸入框的高度，要重新量。有沒有橫列看 `AbovePromptList` 的 rows，記在 `$.state` 的 `band`，型別合約在 `types/index.d.ts`。
 - `register.tsx` 送出的 backdrop 要維持 `glass: false`。glass 是物件時(包括 `{}` 和 `{ opacity: 0 }`)，只要 Windows 的透明效果關閉，桌面版就把遮罩改成完全不透明，整張背景被蓋掉，引擎也不報錯，`isDrawn` 照樣是 true。`glass: false` 不受透明效果開關影響。`tests/look.test.ts` 會檢查。
-- 場景不加遮罩。`glass: false` 時桌面版讓輸入框底座維持實心，底色就是深色模式的 `surface-1`，所以 `register.tsx` 的 `surface-1` 取場景底部海水的平均色(`#0c2331`)，跟底座兩側露出來的海水接在一起。改了場景底部的顏色，要重新取樣再改 `surface-1`。
+- 場景不加遮罩。`glass: false` 時桌面版讓輸入框底座維持實心，底色就是 `surface-1`，值在 `scene.ts` 的 `DOCK_DARK`、`DOCK_LIGHT`。深色取海床最底下(`.near` 疊上暗角)的顏色(`#081c28`)，海底跟底座接在一起。淺色的 `surface-1` 不能比 `surface-0` 深(make-colors 會拒絕)，接不上海床的藍，所以淺色多抬 40，空出來那條從 `.near` 的淺色漸層到底座色。改了海床的顏色，要重新取樣再改這幾個值。
 - Claude Code 更新後，`hooks/make-colors.js` 要從 plugin-authoring skill 重新複製一份，原樣不改。
 - hooks 做的事情變了，README.md 的 What this plugin runs 和 README.zh-TW.md 的「外掛會執行什麼」要一起改。
 - 送出前跑 `claude plugin validate .` 和 `claude plugin test .`。

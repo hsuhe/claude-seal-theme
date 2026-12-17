@@ -1,9 +1,21 @@
+import { atom, read, update } from 'claude-code'
 import type { Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { SCENE } from './scene.js'
+import { DOCK_DARK, DOCK_LIGHT, liftedScene, SCENE } from './scene.js'
 
 const SCENE_NAME = 'seal-floe'
+
+// 桌面版的海底停在哪：距視窗底部的 CSS px，在 125% 縮放下從截圖量的。
+// 輸入框上方沒有橫列時停在輸入框上緣；有橫列(例如其他外掛畫的"想事情中")時停在橫列上緣。
+const LIFT_BARE = 84
+const LIFT_BAND = 152
+const BARE = liftedScene(LIFT_BARE)
+const BANDED = liftedScene(LIFT_BAND)
+
+// 輸入框上方有沒有橫列：AbovePromptList 的 rows 一變就寫進來，Backdrop 讀它，寫入時跟著重畫。
+const band = atom({ plugin: 'seal-theme', key: 'band' } as const, false)
+let lastBand: boolean | undefined
 
 // 白天是冰原與海霧，夜晚是深海；灰階都帶一點海豹的藍灰色。
 const { theme, problems } = makeColors({
@@ -13,7 +25,7 @@ const { theme, problems } = makeColors({
     gray: {
       anchors: {
         'surface-0': '#e9eff3',
-        'surface-1': '#f1f5f8',
+        'surface-1': DOCK_LIGHT,
         'surface-2': '#f8fafc',
         'text-primary': '#1c2a33',
         'text-secondary': '#3d4f5b',
@@ -26,8 +38,8 @@ const { theme, problems } = makeColors({
       anchors: {
         'surface-0': '#0e1820',
         // 輸入框底座的底色就是 surface-1(glass: false 時桌面版讓它維持實心)。
-        // 取場景底部海水的平均色，底座才會跟兩側露出來的海水接在一起，不是一條灰黑色的帶子。
-        'surface-1': '#0c2331',
+        // 取海床最底下的顏色，海底跟底座才會接在一起，不是一條灰黑色的帶子。
+        'surface-1': DOCK_DARK,
         // surface-2 也是使用者訊息泡泡的實心底色：比原本的 #19262f 淺一階。
         'surface-2': '#213241',
         'surface-3': '#233544',
@@ -61,7 +73,19 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+  // render 裡不能寫 state，排到下一拍再寫。只有桌面版用抬升版場景。
+  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
+    const has = e.props.rows.length > 0
+
+    if (e.surface === 'desktop' && has !== lastBand) {
+      lastBand = has
+      $.clock.after(0, () => void update($, band, () => has))
+    }
+
+    return next(e)
+  })
+
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.props.scene !== SCENE_NAME) {
       return next(e)
     }
@@ -71,10 +95,12 @@ export const register: Register = on => {
     }
 
     const { Svg } = $.ui.resolve(e)
+    // 桌面版把場景抬到輸入框上方；手機版的輸入框不一樣，照原本鋪滿畫面。
+    const source = e.surface === 'desktop' ? ((await read($, band)) ? BANDED : BARE) : SCENE
 
     return (
       <Svg
-        source={SCENE}
+        source={source}
         alt="極光下的冰海：五隻海豹在水面下游來游去，其中一隻追著一群小魚；海面漂著冰山，海底有海藻、岩石和海星"
         isInteractive
       />

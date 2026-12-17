@@ -1,4 +1,4 @@
-// 背景的冰海場景：一整段 SVG 字串，由 register.tsx 交給桌面版和手機版畫。
+// 背景的冰海場景：一整段 SVG 字串，由 register.tsx 交給桌面版和手機版畫(桌面版用 liftedScene 抬到輸入框上方)。
 // 這個檔案不能有 JSX，scripts/previews.ts 會在 Node 裡直接 import 它來產生 README 預覽圖。
 
 // 畫布：根節點的 viewBox。plugin-authoring 的 look.md 要求場景給 viewBox 和 xMidYMid slice。
@@ -450,3 +450,44 @@ ${at(
 )}
 <rect class="vig" width="100%" height="100%" fill="url(#vignette)"/>
 </svg>`
+
+// 輸入框底座的底色，也是 register.tsx 配色的 surface-1：
+// 深色取海床最底下(.near 疊上暗角)的顏色，海底跟底座接在一起。
+// 淺色的 surface-1 不能比 surface-0 深，接不上海床的藍，所以留白，靠下面的漸層過渡。
+export const DOCK_DARK = '#081c28'
+export const DOCK_LIGHT = '#f1f5f8'
+
+// 淺色模式海床(.near)的顏色，漸層從這裡開始。
+const NEAR_LIGHT = '#6b9fba'
+
+// 淺色模式多抬的高度(CSS px)，留給從海床漸層到底座的那一條。
+const FADE = 40
+
+// pattern 裡的百分比會用外層的尺寸算，不是畫布，所以先換成畫布上的數字。
+const toCanvas = (markup: string): string =>
+  markup.replace(/ (x|cx|width|y|cy|height)="([\d.]+)%"/g, (_, name: string, value: string) => {
+    const size = name === 'x' || name === 'cx' || name === 'width' ? WIDTH : HEIGHT
+
+    return ` ${name}="${(Number(value) * size) / 100}"`
+  })
+
+const INNER = toCanvas(SCENE.slice(SCENE.indexOf('>') + 1, SCENE.lastIndexOf('</svg>')))
+
+// 桌面版用的場景：整張等比例縮到輸入框上方，海底停在輸入框(或它上面那一列)的上緣，不躲到底座後面。
+// lift 是海底到視窗底部的距離(CSS px)。外層沒有 viewBox，單位就是畫面上的 CSS px。
+// 桌面版會蓋掉根節點的尺寸(class、style 屬性都沒用)，內層 svg 的 CSS height 在 Chromium 也不生效，
+// 所以把場景放進 pattern，鋪在 CSS 高度是 calc(100% - lift) 的 rect 上：pattern 跟著 rect 的大小，
+// viewBox 加 xMidYMax slice 讓場景等比例縮進去、底部貼齊。rect 底下用底座的顏色補滿。
+export const liftedScene = (lift: number): string =>
+  '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">' +
+  `<style>.lift-art { height: calc(100% - ${lift}px); } .lift-fade { display: none; } ` +
+  `@media (prefers-color-scheme: light) { .lift-dock { fill: ${DOCK_LIGHT}; } ` +
+  `.lift-art { height: calc(100% - ${lift + FADE}px); } ` +
+  `.lift-fade { display: inline; y: calc(100% - ${lift + FADE}px); height: ${FADE}px; } }</style>` +
+  '<defs><linearGradient id="lift-fade" x1="0" y1="0" x2="0" y2="1">' +
+  `<stop offset="0" stop-color="${NEAR_LIGHT}"/><stop offset="1" stop-color="${DOCK_LIGHT}"/></linearGradient>` +
+  '<pattern id="lift-scene" patternUnits="objectBoundingBox" width="1" height="1" ' +
+  `viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMax slice">${INNER}</pattern></defs>` +
+  `<rect class="lift-dock" fill="${DOCK_DARK}" width="100%" height="100%"/>` +
+  '<rect class="lift-fade" fill="url(#lift-fade)" x="0" y="0" width="100%" height="0"/>' +
+  '<rect class="lift-art" x="0" y="0" width="100%" height="100%" fill="url(#lift-scene)"/></svg>'
