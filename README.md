@@ -14,7 +14,8 @@ The previews show the background alone. In use, your conversation sits on top of
 
 - Dark mode is a night sea with an aurora and stars; light mode is a daytime ice field.
 - The background has no veil or blur over it, and it looks the same whether Windows transparency effects are on or off.
-- In dark mode, the area around the message box takes the deep-sea blue of the scene, so it doesn't sit as a gray band at the bottom.
+- In the desktop app, the whole scene is scaled to sit above the message box, so the seabed isn't hidden behind it. It also leaves room for a row shown above the message box, such as another plugin's status.
+- In dark mode, the area around the message box takes the color of the seabed, so the two run together. In light mode, the seabed fades into the light message area.
 - Messages are styled by speaker: yours are solid bubbles, while Claude's replies use the same transparent outlined frame as the "next step" box (desktop only).
 - The background stops moving when your system's "reduce motion" setting is on.
 
@@ -52,7 +53,8 @@ claude plugin marketplace remove claude-seal-theme
 This plugin is a mod: `hooks/register.tsx` is a hooks module that Claude Code loads and runs with your permissions, as it does every mod. This is everything it does:
 
 - When a session starts, it applies the seal color theme and the animated background (`$.theme.set`). If the color check finds a problem that would stop the desktop app from painting the theme, it shows that line as a toast (`$.ui.toast`).
-- When the desktop or mobile app draws the background, it supplies the polar sea scene, an SVG written in `hooks/scene.ts`.
+- When the desktop or mobile app draws the background, it supplies the polar sea scene, an SVG written in `hooks/scene.ts`. In the desktop app, the scene is scaled to sit above the message box.
+- In the desktop app, it checks whether any row shows above the message box (`AbovePromptList`) and keeps that as one true or false value in the session's plugin state (`$.state`, written with a zero-delay timer, `$.clock.after`). The background reads it to decide how high to sit. Nothing else is kept, and it lasts only for the session.
 - In the desktop app, it wraps each of Claude's replies in an outlined frame.
 
 The two drawing hooks use `$.ui.resolve` only to get the app's own `Svg` and `Box` components. `hooks/make-colors.js` turns a few base colors into the full light and dark color sets, once, when the module loads.
@@ -65,6 +67,7 @@ The plugin makes no network requests, doesn't read or write files, doesn't start
 
 - The theme doesn't show in the terminal, in cloud sessions, or in the mobile app (including Remote Control sessions).
 - The reply frame's border color is fixed and tuned for dark mode.
+- In the desktop app, the space left under the scene is a fixed height. When the message box grows, for example with several lines of text or an attachment, it covers the bottom of the scene.
 
 ## License
 
