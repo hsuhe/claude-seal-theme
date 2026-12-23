@@ -14,7 +14,7 @@ The previews show the background alone. In use, your conversation sits on top of
 
 - Dark mode is a night sea with an aurora and stars; light mode is a daytime ice field.
 - The background has no veil or blur over it.
-- It follows the Windows transparency effects setting. When that is on, the area around the message box and behind question prompts is see-through, so the seabed shows. When it is off, or on another system, the app paints those areas a solid color. In dark mode, the lower part of the sea then takes the same color, so they blend in.
+- It follows the Windows transparency effects setting. When that is on, the area around the message box and behind question prompts is see-through, so the seabed shows. When it is off, or on another system, the app paints those areas a solid color. The scene then sits above the message box, and the seabed takes the same color, so it runs into the area around the message box. In dark mode the sea also deepens to that color, so the block behind question prompts blends in.
 - Messages are styled by speaker: yours are solid bubbles, while Claude's replies use the same transparent outlined frame as the "next step" box (desktop only).
 - The background stops moving when your system's "reduce motion" setting is on.
 
@@ -67,7 +67,7 @@ The plugin makes no network requests, doesn't read or write files, starts no pro
 - The theme doesn't show in the terminal, in cloud sessions, or in the mobile app (including Remote Control sessions).
 - The reply frame's border color is fixed and tuned for dark mode.
 - The transparency setting is read only when a session starts. If you turn transparency effects off during a session, the background is covered until you start a new one.
-- With transparency effects off, the message box covers the seabed, and anything that swims behind a question prompt is cut off at its edge. In light mode, the area behind the prompt stays a pale block.
+- With transparency effects off, the space left under the scene is a fixed height, so a taller message box covers the seabed. Anything that swims behind a question prompt is cut off at its edge, and in light mode the block behind the prompt is still visible.
 
 ## License
 

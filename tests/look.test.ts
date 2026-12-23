@@ -1,9 +1,9 @@
 import { expect, test } from 'claude-code/testing'
 
-// plugin 名稱要跟 plugin.json 一致，場景名稱要跟 register.tsx 的 SCENE_NAME、FLAT_SCENE_NAME 一致。
+// plugin 名稱要跟 plugin.json 一致，場景名稱要跟 register.tsx 的 SCENE_NAME、LIFTED_SCENE_NAME 一致。
 const PLUGIN = 'seal-theme'
 const SCENE = 'seal-floe'
-const FLAT_SCENE = 'seal-floe-flat'
+const LIFTED_SCENE = 'seal-floe-lifted'
 
 const backdrop = (surface: 'desktop' | 'mobile' | 'terminal', scene = SCENE) =>
   ({
@@ -33,9 +33,9 @@ const regOutput = (value: string): string =>
 // glass 是物件時，Windows 透明效果一關，桌面版的遮罩就變成完全不透明，整張背景被蓋掉，所以只有確定有開才能用。
 const TRANSPARENCY_CASES = [
   { name: '透明效果開', run: { exitCode: 0, stdout: regOutput('0x1'), stderr: '' }, backdrop: { scene: SCENE, glass: { blur: 0, opacity: 0 } } },
-  { name: '透明效果關', run: { exitCode: 0, stdout: regOutput('0x0'), stderr: '' }, backdrop: { scene: FLAT_SCENE, glass: false } },
-  { name: '登錄檔沒有這個值', run: { exitCode: 1, stdout: '', stderr: 'ERROR' }, backdrop: { scene: FLAT_SCENE, glass: false } },
-  { name: '指令跑不起來（非 Windows）', run: undefined, backdrop: { scene: FLAT_SCENE, glass: false } },
+  { name: '透明效果關', run: { exitCode: 0, stdout: regOutput('0x0'), stderr: '' }, backdrop: { scene: LIFTED_SCENE, glass: false } },
+  { name: '登錄檔沒有這個值', run: { exitCode: 1, stdout: '', stderr: 'ERROR' }, backdrop: { scene: LIFTED_SCENE, glass: false } },
+  { name: '指令跑不起來（非 Windows）', run: undefined, backdrop: { scene: LIFTED_SCENE, glass: false } },
 ]
 
 for (const { name, run, backdrop: expected } of TRANSPARENCY_CASES) {
@@ -57,16 +57,32 @@ for (const { name, run, backdrop: expected } of TRANSPARENCY_CASES) {
   })
 }
 
-const waterColors = async ($: any, scene: string): Promise<string[]> => {
-  const source = await sceneSource($, 'desktop', scene)
+// 桌面版把場景放進 pattern，鋪在高度是 calc(100% - 抬升量) 的 rect 上，海底停在輸入框上緣。
+test('透明效果關閉時，桌面版的場景抬到輸入框上方', async $ => {
+  const source = await sceneSource($, 'desktop', LIFTED_SCENE)
+  expect(source.length < 131072).toBe(true)
+  expect(/[\d.](vw|vh|vmin|vmax)\b/.test(source)).toBe(false)
+  expect(source).toContain('viewBox="0 0 1600 800" preserveAspectRatio="xMidYMax slice"')
+  expect(source).toContain('.lift-art { height: calc(100% - 84px); }')
+  // pattern 裡的百分比會用外層的尺寸算，都要先換成畫布上的數字。
+  const inner = source.slice(source.indexOf('<pattern id="lift-scene"'), source.lastIndexOf('</pattern>'))
+  expect(/="[\d.]+%"/.test(inner)).toBe(false)
+})
 
-  return [...source.matchAll(/<stop class="w\d"[^>]*stop-color="(#[0-9a-f]{6})/g)].map(match => match[1]!)
-}
+// 底座和問題框底板是實心的 surface-1：海床要跟它同色才接得起來，深色的海水也要沉到同一個顏色，底板才不明顯。
+test('透明效果關閉時，海床和深處的海水跟底座同色', async $ => {
+  const source = await sceneSource($, 'desktop', LIFTED_SCENE)
+  const water = [...source.matchAll(/<stop class="w\d"[^>]*stop-color="(#[0-9a-f]{6})/g)].map(match => match[1]!)
+  expect(water).toEqual(['#1c5d7c', '#103a52', '#081c28', '#081c28'])
+  expect(source).toContain('class="near" fill="#081c28"')
+  expect(source).toContain('.near { fill: #b6d3e1;')
+  expect(source).toContain('class="mid" fill="#0a202d"')
+  expect(source).toContain('fill="#0c2533" opacity=".6"')
+  expect(source).not.toContain('class="vig"')
+})
 
-// 透明效果關閉時，問題框底板是實心的 surface-1；海水後三段要跟它同色，底板的邊緣才不明顯。
-test('透明效果關閉時的場景，海水中段以下跟底板同色', async $ => {
-  expect(await waterColors($, SCENE)).toEqual(['#1c5d7c', '#134560', '#0c2c40', '#071b29'])
-  expect(await waterColors($, FLAT_SCENE)).toEqual(['#1c5d7c', '#0f3147', '#0f3147', '#0f3147'])
+test('手機版一律鋪滿畫面', async $ => {
+  expect(await sceneSource($, 'mobile', LIFTED_SCENE)).toBe(await sceneSource($, 'mobile'))
 })
 
 for (const surface of ['desktop', 'mobile'] as const) {

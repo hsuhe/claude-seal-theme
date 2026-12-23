@@ -9,8 +9,8 @@ Claude Code 的主題 mod。Claude Code 載入 `hooks/hooks.json` 列的 `hooks/
 - 場景不能用 vw、vh 這類視窗單位，用了桌面版會把整張當成靜止圖。`tests/look.test.ts` 會檢查。
 - 場景根節點要有 `viewBox` 和 `preserveAspectRatio="xMidYMid slice"`，這是 plugin-authoring 的 look.md 要求的寫法。場景裡的百分比是相對畫布（viewBox）算的，視窗比例不同時從兩側或上下裁掉，要放在畫面裡的東西別太靠邊。`tests/look.test.ts` 會檢查根節點。
 - glass 依 Windows 透明效果決定，`register.tsx` 在 session 開始時用 `reg.exe query` 查。有開才送 glass 物件 `{ blur: 0, opacity: 0 }`，桌面版會把輸入框底座(`[data-docked-column-backing]`)和問題框底板(`[data-transcript-cards]::before`)變透明。沒開時 glass 物件會讓遮罩變成完全不透明，整張背景被蓋掉，引擎不報錯，`isDrawn` 照樣是 true，所以沒開或查不到一律送 `glass: false`。想用帶透明度的 `tint` 繞過去沒有用，桌面版會把 alpha 強制設成 1。`tests/look.test.ts` 會檢查這幾種情況。
-- 場景不加遮罩。`glass: false` 時底座和問題框底板是實心的 `surface-1`，深色值在 `scene.ts` 的 `DOCK_DARK`(`#0f3147`，輸入框正上方的海水色)。這時改畫 `FLAT_SCENE`：海水漸層後三段換成 `DOCK_DARK`，底板才會融進海水。改了海水顏色要重新取樣。
-- 0.1.8 曾把場景抬到輸入框上方(`liftedScene()`)，0.1.9 拿掉：海底抬高後，問題框底板會蓋在海底地形前面，一定看得出來。
+- 場景不加遮罩。`glass: false` 時底座和問題框底板是實心的 `surface-1`，值在 `scene.ts` 的 `DOCK_DARK`(`#081c28`)和 `DOCK_LIGHT`(`#b6d3e1`)，海床(`.near`)用同一個顏色才接得起來。深色的海水也往下沉到 `DOCK_DARK`，底板才會融進去，改的顏色列在 `DEEP`。改了場景的顏色，`DEEP` 和 `INNER` 裡要找的字串要一起改，`tests/look.test.ts` 會檢查。淺色的 `surface-1` 不能比 `surface-0` 深，再深文字也會看不清楚，所以左右面板會一起變藍。
+- 透明效果關閉時，桌面版畫 `liftedScene(84)`：整張場景等比例縮到輸入框上方。桌面版會蓋掉根節點的尺寸，內層 svg 的 CSS height 在 Chromium 也不生效，所以場景放進 pattern，鋪在 CSS 高度是 `calc(100% - 84px)` 的 rect 上。84 是 125% 縮放下從截圖量的，桌面版改了輸入框高度要重新量。pattern 裡的百分比會用外層的尺寸算，要先換成畫布上的數字。
 - Claude Code 更新後，`hooks/make-colors.js` 要從 plugin-authoring skill 重新複製一份，原樣不改。
 - hooks 做的事情變了，README.md 的 What this plugin runs 和 README.zh-TW.md 的「外掛會執行什麼」要一起改。
 - 送出前跑 `claude plugin validate .` 和 `claude plugin test .`。
