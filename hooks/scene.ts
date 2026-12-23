@@ -451,13 +451,46 @@ ${at(
 <rect class="vig" width="100%" height="100%" fill="url(#vignette)"/>
 </svg>`
 
-// 深色模式輸入框底座和問題框底板的底色，也是 register.tsx 配色的 surface-1：取輸入框正上方的海水色。
-export const DOCK_DARK = '#0f3147'
+// 輸入框底座和問題框底板的底色，也是 register.tsx 配色的 surface-1。深淺兩色都跟海床(.near)同色，海底跟底座接在一起。
+// 深色取海床最底下(.near 疊上暗角)的顏色。淺色再深的話，文字會看不清楚。
+export const DOCK_DARK = '#081c28'
+export const DOCK_LIGHT = '#b6d3e1'
 
-// Windows 透明效果關閉時用的場景。那時底座和問題框底板都是實心的 DOCK_DARK，拿不掉，
-// 所以海水漸層的後三段也換成同一個顏色，底板的邊緣才不明顯。
-// 只換 stop-color 屬性：淺色模式的海水由 STYLE 裡的 CSS 決定，不受影響。
-export const FLAT_SCENE = SCENE.replace(
-  /(<stop class="w[123]"[^>]*stop-color=")#[0-9a-f]{6}/g,
-  `$1${DOCK_DARK}`,
+// pattern 裡的百分比會用外層的尺寸算，不是畫布，所以先換成畫布上的數字。
+const toCanvas = (markup: string): string =>
+  markup.replace(/ (x|cx|width|y|cy|height)="([\d.]+)%"/g, (_, name: string, value: string) => {
+    const size = name === 'x' || name === 'cx' || name === 'width' ? WIDTH : HEIGHT
+
+    return ` ${name}="${(Number(value) * size) / 100}"`
+  })
+
+const INNER = toCanvas(SCENE.slice(SCENE.indexOf('>') + 1, SCENE.lastIndexOf('</svg>'))).replace(
+  '.near { fill: #6b9fba; stroke: #8fbdd3; }',
+  `.near { fill: ${DOCK_LIGHT}; stroke: #e4f1f7; }`,
 )
+
+// 深色模式的海水從中段往下沉到跟底座同色，問題框的底板才會融進去。只換屬性，淺色由 CSS 決定，不受影響。
+const DEEP: [string, string][] = [
+  ['offset=".22" stop-color="#134560"', 'offset=".22" stop-color="#103a52"'],
+  ['class="w2" offset=".6" stop-color="#0c2c40"', `class="w2" offset=".5" stop-color="${DOCK_DARK}"`],
+  ['stop-color="#071b29"', `stop-color="${DOCK_DARK}"`],
+  ['fill="#143b51" opacity=".6"', 'fill="#0c2533" opacity=".6"'],
+  ['class="mid" fill="#0f2e41"', 'class="mid" fill="#0a202d"'],
+  ['class="near" fill="#0a2231"', `class="near" fill="${DOCK_DARK}"`],
+  ['<rect class="vig" width="1600" height="800" fill="url(#vignette)"/>', ''],
+]
+const DEEP_INNER = DEEP.reduce((markup, [from, to]) => markup.replace(from, to), INNER)
+
+// 透明效果關閉時，桌面版用的場景：整張等比例縮到輸入框上方，海底停在輸入框的上緣，不躲到底座後面。
+// lift 是海底到視窗底部的距離(CSS px)。外層沒有 viewBox，單位就是畫面上的 CSS px。
+// 桌面版會蓋掉根節點的尺寸(class、style 屬性都沒用)，內層 svg 的 CSS height 在 Chromium 也不生效，
+// 所以把場景放進 pattern，鋪在 CSS 高度是 calc(100% - lift) 的 rect 上：pattern 跟著 rect 的大小，
+// viewBox 加 xMidYMax slice 讓場景等比例縮進去、底部貼齊。rect 底下用底座的顏色補滿。
+export const liftedScene = (lift: number): string =>
+  '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">' +
+  `<style>.lift-art { height: calc(100% - ${lift}px); } ` +
+  `@media (prefers-color-scheme: light) { .lift-dock { fill: ${DOCK_LIGHT}; } }</style>` +
+  '<defs><pattern id="lift-scene" patternUnits="objectBoundingBox" width="1" height="1" ' +
+  `viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMax slice">${DEEP_INNER}</pattern></defs>` +
+  `<rect class="lift-dock" fill="${DOCK_DARK}" width="100%" height="100%"/>` +
+  '<rect class="lift-art" x="0" y="0" width="100%" height="100%" fill="url(#lift-scene)"/></svg>'

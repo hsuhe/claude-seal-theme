@@ -1,10 +1,13 @@
 import type { Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { DOCK_DARK, FLAT_SCENE, SCENE } from './scene.js'
+import { DOCK_DARK, DOCK_LIGHT, liftedScene, SCENE } from './scene.js'
 
 const SCENE_NAME = 'seal-floe'
-const FLAT_SCENE_NAME = 'seal-floe-flat'
+const LIFTED_SCENE_NAME = 'seal-floe-lifted'
+
+// 透明效果關閉時，海底停在輸入框上緣：距視窗底部的 CSS px，在 125% 縮放下從截圖量的。
+const LIFTED_SCENE = liftedScene(84)
 
 // 白天是冰原與海霧，夜晚是深海；灰階都帶一點海豹的藍灰色。
 const { theme, problems } = makeColors({
@@ -13,12 +16,12 @@ const { theme, problems } = makeColors({
   light: {
     gray: {
       anchors: {
-        'surface-0': '#e9eff3',
-        'surface-1': '#f1f5f8',
+        'surface-0': '#b2d0de',
+        'surface-1': DOCK_LIGHT,
         'surface-2': '#f8fafc',
         'text-primary': '#1c2a33',
-        'text-secondary': '#3d4f5b',
-        'text-muted': '#55666f',
+        'text-secondary': '#2f414c',
+        'text-muted': '#3f505a',
       },
     },
   },
@@ -26,7 +29,7 @@ const { theme, problems } = makeColors({
     gray: {
       anchors: {
         'surface-0': '#0e1820',
-        // 透明效果關閉時，輸入框底座和問題框底板都是實心的 surface-1，跟 FLAT_SCENE 的海水同色。
+        // 透明效果關閉時，輸入框底座和問題框底板都是實心的 surface-1，跟海床同色。
         'surface-1': DOCK_DARK,
         // surface-2 也是使用者訊息泡泡的實心底色：比原本的 #19262f 淺一階。
         'surface-2': '#213241',
@@ -41,13 +44,13 @@ const { theme, problems } = makeColors({
 
 // glass 是物件時，桌面版才會把輸入框底座和問題框底板變透明。但 Windows 的透明效果一關，
 // 桌面版就把 glass 的遮罩改成完全不透明，整張背景被蓋掉，引擎照收、不報錯。
-// 所以先查設定：有開才用 glass 物件；沒開或查不到(非 Windows)就用不受影響的 glass: false，配海水單色的場景。
+// 所以先查設定：有開才用 glass 物件；沒開或查不到(非 Windows)就用不受影響的 glass: false，配抬高的場景。
 // blur 和 opacity 都是 0：背景上不加霧也不加遮罩。文字清楚度由上面深色模式的文字顏色負責。
 const lookFor = (isTransparencyOn: boolean): ThemeSetArgs => ({
   colors: theme,
   backdrop: isTransparencyOn
     ? { scene: SCENE_NAME, glass: { blur: 0, opacity: 0 } }
-    : { scene: FLAT_SCENE_NAME, glass: false },
+    : { scene: LIFTED_SCENE_NAME, glass: false },
 })
 
 // 用絕對路徑，不會誤跑到專案資料夾裡同名的執行檔。
@@ -80,7 +83,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
-    if (e.props.scene !== SCENE_NAME && e.props.scene !== FLAT_SCENE_NAME) {
+    if (e.props.scene !== SCENE_NAME && e.props.scene !== LIFTED_SCENE_NAME) {
       return next(e)
     }
 
@@ -88,11 +91,13 @@ export const register: Register = on => {
       return next(e)
     }
 
+    // 手機版的輸入框不一樣，一律鋪滿畫面。
+    const isLifted = e.props.scene === LIFTED_SCENE_NAME && e.surface === 'desktop'
     const { Svg } = $.ui.resolve(e)
 
     return (
       <Svg
-        source={e.props.scene === FLAT_SCENE_NAME ? FLAT_SCENE : SCENE}
+        source={isLifted ? LIFTED_SCENE : SCENE}
         alt="極光下的冰海：五隻海豹在水面下游來游去，其中一隻追著一群小魚；海面漂著冰山，海底有海藻、岩石和海星"
         isInteractive
       />
